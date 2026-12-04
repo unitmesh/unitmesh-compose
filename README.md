@@ -2,7 +2,7 @@
 
 Single-entry **Edge Gateway (`unitmesh-edge`)** + Docker network composition for **UnitMesh** Global Virtual Banking & Open Payment Infrastructure.
 
-> **Virtual Units Notice:** All UnitMesh balances represent non-redeemable virtual units anchored on **UnitMesh HTS (Hỗ Trợ Số)** with zero real-world monetary value.
+> **Virtual Units Notice:** All UnitMesh balances represent non-redeemable virtual units anchored on **UnitMesh HTS** with zero real-world monetary value.
 
 - **Docs:** https://unitmesh.github.io/compose/ · https://unitmesh.github.io/unitmesh-compose/
 - **Unified API Hub:** https://unitmesh.github.io/api/

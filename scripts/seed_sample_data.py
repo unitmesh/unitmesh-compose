@@ -350,7 +350,7 @@ def main():
         "HTS",
         "https://webhook.site/unitmesh-nexus-arena-demo",
         ["transfer.completed", "balance.minted", "account.created"],
-    )
+  )
     ensure_developer_project(
         tokens["dana"],
         "AgentFlow AI Studio",
@@ -359,7 +359,7 @@ def main():
         "UMX",
         "https://webhook.site/unitmesh-agentflow-demo",
         ["account.created", "transfer.completed", "transfer.failed"],
-    )
+  )
 
     print("\n============================================================")
     print(" UnitMesh Sample Data Setup COMPLETE! (100% Double-Entry)")
@@ -368,7 +368,7 @@ def main():
     print(f" Demo users    : alice@unitmesh.local, bob@unitmesh.local,")
     print(f"                 charlie@unitmesh.local, dana@unitmesh.local")
     print(f" Demo password : {DEMO_PASSWORD}")
-    print(" Base currency : HTS (UnitMesh HTS — Hỗ Trợ Số)")
+    print(" Base currency : HTS (UnitMesh HTS)")
     print("============================================================")
 
 
