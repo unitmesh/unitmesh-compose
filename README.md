@@ -1,62 +1,89 @@
 # UnitMesh Compose
 
-Local development, evaluation, sandbox, and simple self-hosting composition for the **UnitMesh** Global Virtual Banking & Open Payment Infrastructure.
+Single-entry **Edge Gateway (`unitmesh-edge`)** + Docker network composition for **UnitMesh** Global Virtual Banking & Open Payment Infrastructure.
 
-> **Disclaimer:** All UnitMesh balances represent non-redeemable virtual units with no real-world monetary value.
+> **Virtual Units Notice:** All UnitMesh balances represent non-redeemable virtual units anchored on **UnitMesh HTS (Hỗ Trợ Số)** with zero real-world monetary value.
 
-## Included Components
+- **Docs:** https://unitmesh.github.io/compose/ · https://unitmesh.github.io/unitmesh-compose/
+- **Unified API Hub:** https://unitmesh.github.io/api/
 
-- **MySQL 8.0** (InnoDB, UTC, utf8mb4) initialized with three strictly isolated databases: `unitmesh_identity`, `unitmesh_payment`, `unitmesh_platform`
-- **Redis 7** for distributed rate limiting and caching
-- **Mailpit** for local email verification & password reset capture (`http://localhost:8025`)
-- **Nginx Reverse Proxy** (`proxy/nginx.conf`) routing requests cleanly to services without embedding business logic (`http://localhost:8080`)
-- **Pinned OCI Services**:
-  - `ghcr.io/unitmesh/unitmesh-identity-service:1.0.0` (port 8081)
-  - `ghcr.io/unitmesh/unitmesh-payment-service:1.0.0` (port 8082)
-  - `ghcr.io/unitmesh/unitmesh-platform-service:1.0.0` (port 8083)
-  - `ghcr.io/unitmesh/unitmesh-web:1.0.0` (port 3000)
+## Architecture: Single Edge Gateway Over Docker Network
 
-## Quickstart (Published Images)
+**No backend service, database, Redis, Web app, or Mailpit exposes a host port.** Every component communicates exclusively inside the private `unitmesh-net` Docker network, and **100% of external HTTP traffic enters through one single container: `unitmesh-edge:80`** (`ghcr.io/unitmesh/unitmesh-edge:1.0.0`).
+
+### Mode A — Interactive First-Time Setup Wizard (Blank or Sample Dataset)
+
+Choose between a **Blank** clean installation (only Admin + `HTS` base unit) or a **Sample** professional showcase dataset (5 demo personas, 5 virtual system currencies + 2 custom currencies, balanced double-entry mints/transfers/FX conversions/burns, 2 developer projects with API keys, OAuth2 PKCE clients, Application accounts & webhooks):
+
+```bash
+chmod +x scripts/setup.sh
+./scripts/setup.sh                 # Interactive prompt: [1] Blank or [2] Sample
+./scripts/setup.sh --mode blank    # Clean start (no demo users/transactions)
+./scripts/setup.sh --mode sample   # Load professional ledger-backed sample data
+./scripts/setup.sh --mode sample --network   # Zero host ports (Docker network mode)
+```
+
+Or run Docker Compose directly:
 
 ```bash
 cp .env.example .env
-# Edit .env to customize secrets and bootstrap credentials
+# Blank mode:
 docker compose up -d
+# Sample mode (auto-runs idempotent unitmesh-seeder container via unitmesh-edge):
+docker compose -f docker-compose.yml -f docker-compose.sample.yml up -d
+./scripts/smoke-test.sh
 ```
 
-Access:
-- **UnitMesh Web UI:** http://localhost:8080
-- **Mailpit Inbox:** http://localhost:8025
-- **Identity Swagger UI:** http://localhost:8080/docs/identity/swagger-ui.html
-- **Payment Swagger UI:** http://localhost:8080/docs/payment/swagger-ui.html
-- **Platform Swagger UI:** http://localhost:8080/docs/platform/swagger-ui.html
+Everything is served under `http://localhost:8080`:
+- **Web Dashboard:** `http://localhost:8080/`
+- **All APIs (`/api/v1/**`, `/oauth2/**`, `/.well-known/**`):** `http://localhost:8080/...`
+- **Mailpit Dev Inbox:** `http://localhost:8080/mailpit/`
+- **Swagger UIs:** `/docs/identity/swagger-ui.html`, `/docs/payment/swagger-ui.html`, `/docs/platform/swagger-ui.html`
 
-## Build from Sibling Source Repositories
+### Mode B — Shared Docker Network Behind Your Existing Nginx / Traefik (ZERO Host Ports!)
 
-If you cloned all UnitMesh repositories side-by-side:
+When deploying onto a VPS that already runs Nginx/Traefik/Caddy on a Docker network (e.g., `proxy-net`):
+
+```bash
+docker network create proxy-net   # once
+cp .env.example .env
+docker compose -f docker-compose.yml -f docker-compose.network.yml up -d
+```
+
+Then add ONE upstream block in your external Nginx (see [`proxy/external-nginx-example.conf`](proxy/external-nginx-example.conf)):
+
+```nginx
+location / {
+    proxy_pass http://unitmesh-edge:80;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+## Published OCI Images (`ghcr.io/unitmesh/*`)
+
+| Component | OCI Image | Internal Network DNS |
+|---|---|---|
+| Edge Gateway | `ghcr.io/unitmesh/unitmesh-edge:1.0.0` | `unitmesh-edge:80` |
+| Identity Service | `ghcr.io/unitmesh/unitmesh-identity-service:1.0.0` | `unitmesh-identity-service:8081` |
+| Payment Service | `ghcr.io/unitmesh/unitmesh-payment-service:1.0.0` | `unitmesh-payment-service:8082` |
+| Platform Service | `ghcr.io/unitmesh/unitmesh-platform-service:1.0.0` | `unitmesh-platform-service:8083` |
+| Web Dashboard | `ghcr.io/unitmesh/unitmesh-web:1.0.0` | `unitmesh-web:3000` |
+
+## Build From Sibling Source Repositories
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.build.yml up --build -d
 ```
 
-## Sandbox Environment (Isolated & Resettable)
+## Sandbox Environment (Resettable)
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.sandbox.yml up -d
-# Reset sandbox state completely:
 docker compose -f docker-compose.yml -f docker-compose.sandbox.yml down -v
 ```
 
-## End-to-End Smoke Test
-
-```bash
-chmod +x scripts/smoke-test.sh
-./scripts/smoke-test.sh
-```
-
-## Compatibility & Runtime Contract
-
-- See [`compatibility.yaml`](compatibility.yaml) for verified service version combinations.
-- See [`docs/RUNTIME-CONTRACT.md`](docs/RUNTIME-CONTRACT.md) for ports, environment variables, secrets, health checks, and Liquibase controls.
-- See [`monitoring/`](monitoring/) for Prometheus scrape targets and SLO alert rules.
-- **Note:** Per UnitMesh distribution policy, Kubernetes manifests, Helm charts, Kustomize overlays, ArgoCD applications, and GitOps repositories are intentionally not supplied. Operators build orchestrator-specific configs directly from the documented OCI image runtime contract.
+> **Note (REQ-DST-005..006):** Kubernetes manifests, Helm charts, Kustomize overlays, ArgoCD applications, and GitOps repositories are intentionally not supplied. Operators build orchestrator-specific configs directly from the documented OCI image runtime contract ([`docs/RUNTIME-CONTRACT.md`](docs/RUNTIME-CONTRACT.md)).

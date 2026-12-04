@@ -1,0 +1,21 @@
+# External Docker Network Deployment (Zero Host Ports Exposed!)
+# Use when an existing Nginx / Traefik / Caddy reverse proxy already runs on a shared Docker network.
+#
+# Usage:
+#   docker network create proxy-net   # once, if not already existing
+#   docker compose -f docker-compose.yml -f docker-compose.network.yml up -d
+#
+# Then point your external Nginx at ONE upstream: http://unitmesh-edge:80
+# See proxy/external-nginx-example.conf
+
+services:
+  unitmesh-edge:
+    ports: !reset []
+    networks:
+      - unitmesh-net
+      - external-edge
+
+networks:
+  external-edge:
+    name: ${UNITMESH_EXTERNAL_NETWORK:-proxy-net}
+    external: true

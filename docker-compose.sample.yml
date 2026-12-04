@@ -1,0 +1,28 @@
+# Sample Dataset Overlay (Professional Showcase First-Time Setup)
+# Runs an idempotent one-shot seeder container via unitmesh-edge after the stack is healthy.
+#
+# Blank clean start:
+#   docker compose up -d
+#
+# Sample data start (5 demo personas, 5 virtual currencies anchored on HTS, 2 custom currencies,
+# balanced double-entry mints/transfers/conversions/burns, 2 developer projects + API keys + webhooks):
+#   docker compose -f docker-compose.yml -f docker-compose.sample.yml up -d
+
+services:
+  unitmesh-seeder:
+    image: python:3.12-alpine
+    restart: "no"
+    depends_on:
+      unitmesh-edge:
+        condition: service_healthy
+    environment:
+      UNITMESH_EDGE_URL: http://unitmesh-edge:80
+      UNITMESH_MAILPIT_URL: http://mailpit:8025/mailpit
+      UNITMESH_BOOTSTRAP_ADMIN_EMAIL: ${UNITMESH_BOOTSTRAP_ADMIN_EMAIL:-admin@unitmesh.local}
+      UNITMESH_BOOTSTRAP_ADMIN_PASSWORD: ${UNITMESH_BOOTSTRAP_ADMIN_PASSWORD:-AdminChangeMe123!}
+      UNITMESH_DEMO_PASSWORD: ${UNITMESH_DEMO_PASSWORD:-UnitMeshDemo123!}
+    volumes:
+      - ./scripts/seed_sample_data.py:/seed/seed_sample_data.py:ro
+    command: ["python3", "/seed/seed_sample_data.py"]
+    networks:
+      - unitmesh-net

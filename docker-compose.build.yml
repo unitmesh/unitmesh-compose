@@ -21,3 +21,8 @@ services:
     build:
       context: ../unitmesh-web
       dockerfile: Dockerfile
+
+  unitmesh-edge:
+    build:
+      context: .
+      dockerfile: edge/Dockerfile
