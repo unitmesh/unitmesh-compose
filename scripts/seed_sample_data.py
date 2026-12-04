@@ -33,10 +33,10 @@ DEMO_USERS = [
 ]
 
 SYSTEM_CURRENCIES = [
-    {"code": "UMC", "name": "UnitMesh Coin", "symbol": "UMC", "decimalPlaces": 6, "rateToBase": "10.000000"},
+    {"code": "UMC", "name": "UnitMesh Core Unit", "symbol": "UMC", "decimalPlaces": 6, "rateToBase": "10.000000"},
     {"code": "UMX", "name": "UnitMesh Credit", "symbol": "UMX", "decimalPlaces": 2, "rateToBase": "1.00"},
     {"code": "UMP", "name": "UnitMesh Point", "symbol": "UMP", "decimalPlaces": 0, "rateToBase": "0.01"},
-    {"code": "UMT", "name": "UnitMesh Token", "symbol": "UMT", "decimalPlaces": 4, "rateToBase": "2.5000"},
+    {"code": "UMT", "name": "UnitMesh Utility Unit", "symbol": "UMT", "decimalPlaces": 4, "rateToBase": "2.5000"},
 ]
 
 

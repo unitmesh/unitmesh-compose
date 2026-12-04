@@ -2,7 +2,7 @@
 
 Single-entry **Edge Gateway (`unitmesh-edge`)** + Docker network composition for **UnitMesh** Global Virtual Banking & Open Payment Infrastructure.
 
-> **Virtual Units Notice:** All UnitMesh balances represent non-redeemable virtual units anchored on **UnitMesh HTS** with zero real-world monetary value.
+> **Important Legal & Non-Cryptocurrency Disclaimer:** UnitMesh is **NOT** a cryptocurrency, coin, blockchain, or licensed financial service. It is open-source virtual accounting software provided "AS IS" under the MIT License. All balances represent closed-loop, non-redeemable virtual units anchored on **UnitMesh HTS** with zero real-world monetary value.
 
 - **Docs:** https://unitmesh.github.io/compose/ · https://unitmesh.github.io/unitmesh-compose/
 - **Unified API Hub:** https://unitmesh.github.io/api/
