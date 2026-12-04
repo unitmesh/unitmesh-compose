@@ -1,0 +1,28 @@
+groups:
+  - name: unitmesh-slo-alerts
+    rules:
+      - alert: UnitMeshLedgerPostingLatencyHigh
+        expr: histogram_quantile(0.95, sum(rate(unitmesh_ledger_posting_latency_seconds_bucket[5m])) by (le)) > 0.25
+        for: 5m
+        labels:
+          severity: warning
+          service: unitmesh-payment-service
+        annotations:
+          summary: "Payment ledger posting p95 latency exceeded 250ms"
+
+      - alert: UnitMeshLedgerPostingFailureSpike
+        expr: sum(rate(unitmesh_ledger_posting_failures_total[5m])) > 5
+        for: 2m
+        labels:
+          severity: critical
+          service: unitmesh-payment-service
+        annotations:
+          summary: "Elevated ledger posting failure rate detected"
+
+      - alert: UnitMeshServiceDown
+        expr: up{job=~"unitmesh-.*"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "UnitMesh service {{ $labels.job }} is unreachable"

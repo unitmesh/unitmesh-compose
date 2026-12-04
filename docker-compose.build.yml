@@ -1,0 +1,23 @@
+# Local source build override — use when sibling repositories are checked out next to unitmesh-compose:
+#   docker compose -f docker-compose.yml -f docker-compose.build.yml up --build -d
+
+services:
+  unitmesh-identity-service:
+    build:
+      context: ../unitmesh-identity-service
+      dockerfile: Dockerfile
+
+  unitmesh-payment-service:
+    build:
+      context: ../unitmesh-payment-service
+      dockerfile: Dockerfile
+
+  unitmesh-platform-service:
+    build:
+      context: ../unitmesh-platform-service
+      dockerfile: Dockerfile
+
+  unitmesh-web:
+    build:
+      context: ../unitmesh-web
+      dockerfile: Dockerfile

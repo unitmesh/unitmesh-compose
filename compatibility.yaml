@@ -1,0 +1,42 @@
+# UnitMesh Release & Service Compatibility Matrix
+# Every service is independently versioned and published as an immutable OCI image.
+
+schema_version: 1
+releases:
+  - stack_version: "1.0.0"
+    released_at: "2026-12-04"
+    status: supported
+    services:
+      unitmesh-identity-service:
+        image: ghcr.io/unitmesh/unitmesh-identity-service:1.0.0
+        api_version: v1
+        min_mysql_version: "8.0"
+        min_redis_version: "7.0"
+        port: 8081
+      unitmesh-payment-service:
+        image: ghcr.io/unitmesh/unitmesh-payment-service:1.0.0
+        api_version: v1
+        min_mysql_version: "8.0"
+        min_redis_version: "7.0"
+        port: 8082
+        requires:
+          unitmesh-identity-service: ">=1.0.0 <2.0.0"
+      unitmesh-platform-service:
+        image: ghcr.io/unitmesh/unitmesh-platform-service:1.0.0
+        api_version: v1
+        min_mysql_version: "8.0"
+        min_redis_version: "7.0"
+        port: 8083
+        requires:
+          unitmesh-identity-service: ">=1.0.0 <2.0.0"
+          unitmesh-payment-service: ">=1.0.0 <2.0.0"
+      unitmesh-web:
+        image: ghcr.io/unitmesh/unitmesh-web:1.0.0
+        port: 3000
+        requires:
+          unitmesh-identity-service: ">=1.0.0 <2.0.0"
+          unitmesh-payment-service: ">=1.0.0 <2.0.0"
+          unitmesh-platform-service: ">=1.0.0 <2.0.0"
+    sdks:
+      unitmesh-sdk-ts: "1.0.0"
+      unitmesh-sdk-java: "1.0.0"

@@ -1,0 +1,37 @@
+# Sandbox profile override (Phase 4 REQ-SDK)
+# Provides isolated ephemeral volumes, faucet-style minting caps, and fast reset via:
+#   docker compose -f docker-compose.yml -f docker-compose.sandbox.yml down -v
+#   docker compose -f docker-compose.yml -f docker-compose.sandbox.yml up -d
+
+services:
+  mysql:
+    volumes:
+      - unitmesh_sandbox_mysql_data:/var/lib/mysql
+      - ./mysql/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
+
+  redis:
+    volumes:
+      - unitmesh_sandbox_redis_data:/data
+
+  unitmesh-identity-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      UNITMESH_SANDBOX_MODE: "true"
+      UNITMESH_BOOTSTRAP_ADMIN_USERNAME: sandbox_admin
+      UNITMESH_BOOTSTRAP_ADMIN_EMAIL: admin@sandbox.unitmesh.local
+      UNITMESH_BOOTSTRAP_ADMIN_PASSWORD: SandboxAdmin123!
+
+  unitmesh-payment-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      UNITMESH_SANDBOX_MODE: "true"
+      UNITMESH_MINT_FAUCET_ENABLED: "true"
+
+  unitmesh-platform-service:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      UNITMESH_SANDBOX_MODE: "true"
+
+volumes:
+  unitmesh_sandbox_mysql_data:
+  unitmesh_sandbox_redis_data:

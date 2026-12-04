@@ -1,0 +1,214 @@
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-unitmesh_root_change_me}
+      TZ: UTC
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+00:00
+      - --innodb-lock-wait-timeout=10
+    volumes:
+      - unitmesh_mysql_data:/var/lib/mysql
+      - ./mysql/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - unitmesh-net
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - unitmesh_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - unitmesh-net
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    networks:
+      - unitmesh-net
+
+  unitmesh-identity-service:
+    image: ${UNITMESH_IMAGE_REGISTRY:-ghcr.io/unitmesh}/unitmesh-identity-service:${UNITMESH_IDENTITY_VERSION:-1.0.0}
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${UNITMESH_SPRING_PROFILE:-dev}
+      SERVER_PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_IDENTITY_DB:-unitmesh_identity}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&useUnicode=true&characterEncoding=utf8
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_IDENTITY_USER:-unitmesh_identity}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_IDENTITY_PASSWORD:-identity_db_pass_change_me}
+      SPRING_LIQUIBASE_ENABLED: ${UNITMESH_LIQUIBASE_ENABLED:-true}
+      SPRING_LIQUIBASE_CONTEXTS: ${UNITMESH_LIQUIBASE_CONTEXTS:-required,dev}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_MAIL_HOST: ${SMTP_HOST:-mailpit}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-1025}
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:-}
+      UNITMESH_MAIL_FROM: ${SMTP_FROM:-no-reply@unitmesh.local}
+      UNITMESH_PUBLIC_BASE_URL: ${UNITMESH_PUBLIC_BASE_URL:-http://localhost:8080}
+      UNITMESH_JWT_ISSUER: ${UNITMESH_JWT_ISSUER:-http://unitmesh-identity-service:8081}
+      UNITMESH_INTERNAL_SERVICE_TOKEN: ${UNITMESH_INTERNAL_SERVICE_TOKEN:-change-me-to-a-long-random-internal-secret-token}
+      UNITMESH_PAYMENT_EVENT_URL: http://unitmesh-payment-service:8082/internal/v1/events
+      UNITMESH_CORS_ALLOWED_ORIGINS: ${UNITMESH_CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost:3000}
+      UNITMESH_BOOTSTRAP_ADMIN_USERNAME: ${UNITMESH_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      UNITMESH_BOOTSTRAP_ADMIN_EMAIL: ${UNITMESH_BOOTSTRAP_ADMIN_EMAIL:-admin@unitmesh.local}
+      UNITMESH_BOOTSTRAP_ADMIN_PASSWORD: ${UNITMESH_BOOTSTRAP_ADMIN_PASSWORD:-AdminChangeMe123!}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/actuator/health/readiness | grep -q UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 25s
+    networks:
+      - unitmesh-net
+
+  unitmesh-payment-service:
+    image: ${UNITMESH_IMAGE_REGISTRY:-ghcr.io/unitmesh}/unitmesh-payment-service:${UNITMESH_PAYMENT_VERSION:-1.0.0}
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      unitmesh-identity-service:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${UNITMESH_SPRING_PROFILE:-dev}
+      SERVER_PORT: 8082
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_PAYMENT_DB:-unitmesh_payment}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&useUnicode=true&characterEncoding=utf8
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_PAYMENT_USER:-unitmesh_payment}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PAYMENT_PASSWORD:-payment_db_pass_change_me}
+      SPRING_LIQUIBASE_ENABLED: ${UNITMESH_LIQUIBASE_ENABLED:-true}
+      SPRING_LIQUIBASE_CONTEXTS: ${UNITMESH_LIQUIBASE_CONTEXTS:-required,dev}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      UNITMESH_IDENTITY_JWKS_URI: http://unitmesh-identity-service:8081/.well-known/jwks.json
+      UNITMESH_IDENTITY_ISSUER: ${UNITMESH_JWT_ISSUER:-http://unitmesh-identity-service:8081}
+      UNITMESH_IDENTITY_INTERNAL_URL: http://unitmesh-identity-service:8081
+      UNITMESH_PLATFORM_JWKS_URI: http://unitmesh-platform-service:8083/.well-known/jwks.json
+      UNITMESH_PLATFORM_ISSUER: ${UNITMESH_PLATFORM_JWT_ISSUER:-http://unitmesh-platform-service:8083}
+      UNITMESH_PLATFORM_EVENT_URL: http://unitmesh-platform-service:8083/internal/v1/events
+      UNITMESH_INTERNAL_SERVICE_TOKEN: ${UNITMESH_INTERNAL_SERVICE_TOKEN:-change-me-to-a-long-random-internal-secret-token}
+      UNITMESH_CORS_ALLOWED_ORIGINS: ${UNITMESH_CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost:3000}
+      UNITMESH_BOOTSTRAP_BASE_CURRENCY: ${UNITMESH_BOOTSTRAP_BASE_CURRENCY:-USD}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8082/actuator/health/readiness | grep -q UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 25s
+    networks:
+      - unitmesh-net
+
+  unitmesh-platform-service:
+    image: ${UNITMESH_IMAGE_REGISTRY:-ghcr.io/unitmesh}/unitmesh-platform-service:${UNITMESH_PLATFORM_VERSION:-1.0.0}
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      unitmesh-identity-service:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${UNITMESH_SPRING_PROFILE:-dev}
+      SERVER_PORT: 8083
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_PLATFORM_DB:-unitmesh_platform}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&useUnicode=true&characterEncoding=utf8
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_PLATFORM_USER:-unitmesh_platform}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PLATFORM_PASSWORD:-platform_db_pass_change_me}
+      SPRING_LIQUIBASE_ENABLED: ${UNITMESH_LIQUIBASE_ENABLED:-true}
+      SPRING_LIQUIBASE_CONTEXTS: ${UNITMESH_LIQUIBASE_CONTEXTS:-required,dev}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      UNITMESH_IDENTITY_JWKS_URI: http://unitmesh-identity-service:8081/.well-known/jwks.json
+      UNITMESH_IDENTITY_ISSUER: ${UNITMESH_JWT_ISSUER:-http://unitmesh-identity-service:8081}
+      UNITMESH_IDENTITY_INTERNAL_URL: http://unitmesh-identity-service:8081
+      UNITMESH_PAYMENT_INTERNAL_URL: http://unitmesh-payment-service:8082
+      UNITMESH_PLATFORM_JWT_ISSUER: ${UNITMESH_PLATFORM_JWT_ISSUER:-http://unitmesh-platform-service:8083}
+      UNITMESH_INTERNAL_SERVICE_TOKEN: ${UNITMESH_INTERNAL_SERVICE_TOKEN:-change-me-to-a-long-random-internal-secret-token}
+      UNITMESH_CORS_ALLOWED_ORIGINS: ${UNITMESH_CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost:3000}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8083/actuator/health/readiness | grep -q UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 25s
+    networks:
+      - unitmesh-net
+
+  unitmesh-web:
+    image: ${UNITMESH_IMAGE_REGISTRY:-ghcr.io/unitmesh}/unitmesh-web:${UNITMESH_WEB_VERSION:-1.0.0}
+    restart: unless-stopped
+    depends_on:
+      unitmesh-identity-service:
+        condition: service_healthy
+      unitmesh-payment-service:
+        condition: service_healthy
+      unitmesh-platform-service:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      NEXT_PUBLIC_API_BASE_URL: ""
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health | grep -q UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - unitmesh-net
+
+  proxy:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      unitmesh-identity-service:
+        condition: service_healthy
+      unitmesh-payment-service:
+        condition: service_healthy
+      unitmesh-platform-service:
+        condition: service_healthy
+      unitmesh-web:
+        condition: service_healthy
+    ports:
+      - "${UNITMESH_HTTP_PORT:-8080}:80"
+    volumes:
+      - ./proxy/nginx.conf:/etc/nginx/nginx.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/proxy/health | grep -q UP || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks:
+      - unitmesh-net
+
+volumes:
+  unitmesh_mysql_data:
+  unitmesh_redis_data:
+
+networks:
+  unitmesh-net:
+    driver: bridge
