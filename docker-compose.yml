@@ -112,7 +112,7 @@ services:
       UNITMESH_PLATFORM_EVENT_URL: http://unitmesh-platform-service:8083/internal/v1/events
       UNITMESH_INTERNAL_SERVICE_TOKEN: ${UNITMESH_INTERNAL_SERVICE_TOKEN:-change-me-to-a-long-random-internal-secret-token}
       UNITMESH_CORS_ALLOWED_ORIGINS: ${UNITMESH_CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost:3000}
-      UNITMESH_BOOTSTRAP_BASE_CURRENCY: ${UNITMESH_BOOTSTRAP_BASE_CURRENCY:-USD}
+      UNITMESH_BOOTSTRAP_BASE_CURRENCY: ${UNITMESH_BOOTSTRAP_BASE_CURRENCY:-HTS}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8082/actuator/health/readiness | grep -q UP || exit 1"]
       interval: 10s

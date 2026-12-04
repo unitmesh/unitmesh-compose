@@ -15,23 +15,23 @@ LOGIN_JSON=$(curl -fsS -X POST "$BASE_URL/api/v1/auth/login" \
   -d "{\"identifier\":\"${UNITMESH_BOOTSTRAP_ADMIN_EMAIL:-admin@unitmesh.local}\",\"password\":\"${UNITMESH_BOOTSTRAP_ADMIN_PASSWORD:-AdminChangeMe123!}\"}")
 TOKEN=$(echo "$LOGIN_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin)['data']['accessToken'])")
 
-echo "3. Listing active currencies..."
+echo "3. Listing active UnitMesh virtual currencies..."
 curl -fsS "$BASE_URL/api/v1/currencies" \
-  -H "Authorization: Bearer $TOKEN" | grep -q '"USD"'
+  -H "Authorization: Bearer $TOKEN" | grep -q '"HTS"'
 
-echo "4. Creating two personal USD accounts..."
+echo "4. Creating two personal UnitMesh HTS accounts..."
 ACC1=$(curl -fsS -X POST "$BASE_URL/api/v1/accounts" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"currencyCode":"USD","accountName":"Smoke Source"}' | python3 -c "import sys,json; d=json.load(sys.stdin)['data']; print(d['id'])")
+  -d '{"currencyCode":"HTS","accountName":"Smoke Source"}' | python3 -c "import sys,json; d=json.load(sys.stdin)['data']; print(d['id'])")
 
 ACC2_JSON=$(curl -fsS -X POST "$BASE_URL/api/v1/accounts" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"currencyCode":"USD","accountName":"Smoke Dest"}')
+  -d '{"currencyCode":"HTS","accountName":"Smoke Dest"}')
 ACC2_NUM=$(echo "$ACC2_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin)['data']['accountNumber'])")
 
-echo "5. Minting 1000.00 USD into $ACC1..."
+echo "5. Minting 1000.00 HTS into $ACC1..."
 IDEM_MINT="smoke-mint-$(date +%s)-$$"
 curl -fsS -X POST "$BASE_URL/api/v1/mint" \
   -H "Authorization: Bearer $TOKEN" \
@@ -39,13 +39,13 @@ curl -fsS -X POST "$BASE_URL/api/v1/mint" \
   -H "Idempotency-Key: $IDEM_MINT" \
   -d "{\"accountId\":\"$ACC1\",\"amount\":\"1000.00\",\"description\":\"Smoke test mint\"}" | grep -q '"POSTED"'
 
-echo "6. Transferring 250.00 USD to $ACC2_NUM..."
+echo "6. Transferring 250.00 HTS to $ACC2_NUM..."
 IDEM_TRF="smoke-trf-$(date +%s)-$$"
 curl -fsS -X POST "$BASE_URL/api/v1/transfers" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: $IDEM_TRF" \
-  -d "{\"fromAccountId\":\"$ACC1\",\"toAccountNumber\":\"$ACC2_NUM\",\"amount\":\"250.00\",\"currency\":\"USD\",\"description\":\"Smoke test transfer\"}" | grep -q '"POSTED"'
+  -d "{\"fromAccountId\":\"$ACC1\",\"toAccountNumber\":\"$ACC2_NUM\",\"amount\":\"250.00\",\"currency\":\"HTS\",\"description\":\"Smoke test transfer\"}" | grep -q '"POSTED"'
 
 echo "7. Checking transaction history..."
 curl -fsS "$BASE_URL/api/v1/transactions?size=5" \

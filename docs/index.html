@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UnitMesh Compose — Self-Hosting &amp; Local Stack Docs</title>
+  <style>
+    :root { --bg:#0b1120; --card:#111827; --border:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --emerald:#34d399; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); line-height:1.65; }
+    a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+    header { border-bottom:1px solid var(--border); background:rgba(11,17,32,.9); position:sticky; top:0; backdrop-filter:blur(10px); }
+    .nav { max-width:1080px; margin:0 auto; padding:1rem 1.5rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+    .brand { font-weight:700; font-size:1.1rem; color:#fff; }
+    .links { display:flex; gap:1rem; font-size:.9rem; flex-wrap:wrap; }
+    main { max-width:1080px; margin:0 auto; padding:2.5rem 1.5rem 4rem; }
+    .badge { display:inline-block; padding:.25rem .7rem; border-radius:999px; font-size:.78rem; font-weight:600; background:rgba(56,189,248,.12); color:var(--accent); border:1px solid rgba(56,189,248,.3); }
+    h1 { font-size:2.2rem; margin:.75rem 0 .5rem; }
+    h2 { margin-top:2.2rem; border-bottom:1px solid var(--border); padding-bottom:.4rem; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:1rem; margin:1.25rem 0; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1.2rem; }
+    pre { background:#020617; border:1px solid var(--border); border-radius:10px; padding:1rem; overflow-x:auto; font-family:'JetBrains Mono',ui-monospace,monospace; font-size:.86rem; color:#e2e8f0; }
+    table { width:100%; border-collapse:collapse; margin:1rem 0; font-size:.92rem; }
+    th, td { text-align:left; padding:.65rem .8rem; border-bottom:1px solid var(--border); }
+    th { color:var(--muted); font-weight:600; }
+    .pill { color:var(--emerald); font-family:monospace; font-size:.84rem; }
+    .note { background:rgba(52,211,153,.08); border:1px solid rgba(52,211,153,.28); border-radius:10px; padding:1rem 1.2rem; margin:1.25rem 0; }
+    footer { border-top:1px solid var(--border); padding:2rem 1.5rem; text-align:center; color:var(--muted); font-size:.86rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="brand">UnitMesh / unitmesh-compose</div>
+      <div class="links">
+        <a href="https://unitmesh.github.io/">Home</a>
+        <a href="https://unitmesh.github.io/api/">Unified API Hub</a>
+        <a href="https://unitmesh.github.io/unitmesh-identity-service/">Identity Docs</a>
+        <a href="https://unitmesh.github.io/unitmesh-payment-service/">Payment Docs</a>
+        <a href="https://unitmesh.github.io/unitmesh-platform-service/">Platform Docs</a>
+        <a href="https://github.com/unitmesh/unitmesh-compose">GitHub Repo</a>
+      </div>
+    </div>
+  </header>
+  <main>
+    <span class="badge">Docker Compose &bull; Self-Hosting &bull; Sandbox</span>
+    <h1>UnitMesh Compose Documentation</h1>
+    <p style="color:var(--muted);max-width:740px;">
+      Turnkey local development, evaluation, and self-hosting stack for UnitMesh — orchestrating MySQL 8 (3 isolated databases), Redis 7, Mailpit, Nginx Reverse Proxy, and all 4 OCI service images.
+    </p>
+
+    <h2>Quickstart (Published OCI Images)</h2>
+    <pre>git clone https://github.com/unitmesh/unitmesh-compose.git
+cd unitmesh-compose
+cp .env.example .env
+docker compose up -d
+./scripts/smoke-test.sh</pre>
+
+    <h2>Build From Sibling Source Repositories</h2>
+    <pre>docker compose -f docker-compose.yml -f docker-compose.build.yml up --build -d</pre>
+
+    <h2>Resettable Sandbox Mode</h2>
+    <pre>docker compose -f docker-compose.yml -f docker-compose.sandbox.yml up -d
+# Complete state wipe:
+docker compose -f docker-compose.yml -f docker-compose.sandbox.yml down -v</pre>
+
+    <h2>Service &amp; Port Matrix (v1.0.0)</h2>
+    <table>
+      <thead><tr><th>Component</th><th>Image / Port</th><th>Database / Role</th><th>Health / Docs</th></tr></thead>
+      <tbody>
+        <tr><td>Nginx Gateway</td><td><span class="pill">:8080</span></td><td>Reverse proxy (no business logic)</td><td><code>/proxy/health</code></td></tr>
+        <tr><td>Identity Service</td><td><span class="pill">ghcr.io/unitmesh/unitmesh-identity-service:1.0.0 (:8081)</span></td><td><code>unitmesh_identity</code></td><td><a href="https://unitmesh.github.io/unitmesh-identity-service/api/">OpenAPI</a></td></tr>
+        <tr><td>Payment Service</td><td><span class="pill">ghcr.io/unitmesh/unitmesh-payment-service:1.0.0 (:8082)</span></td><td><code>unitmesh_payment</code></td><td><a href="https://unitmesh.github.io/unitmesh-payment-service/api/">OpenAPI</a></td></tr>
+        <tr><td>Platform Service</td><td><span class="pill">ghcr.io/unitmesh/unitmesh-platform-service:1.0.0 (:8083)</span></td><td><code>unitmesh_platform</code></td><td><a href="https://unitmesh.github.io/unitmesh-platform-service/api/">OpenAPI</a></td></tr>
+        <tr><td>Web Dashboard</td><td><span class="pill">ghcr.io/unitmesh/unitmesh-web:1.0.0 (:3000)</span></td><td>Next.js 15 Standalone UI</td><td><code>/api/health</code></td></tr>
+        <tr><td>Mailpit</td><td><span class="pill">axllent/mailpit:v1.21 (:8025)</span></td><td>Local email verification inbox</td><td><code>http://localhost:8025</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <strong>Orchestrator Independence (REQ-DST-005..006):</strong> UnitMesh intentionally distributes source repositories, immutable OCI images, and Docker Compose only. Kubernetes manifests, Helm charts, Kustomize overlays, ArgoCD applications, and GitOps repositories are not provided; operators author those directly from each service's documented runtime contract.
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Observability</h3>
+        <p style="color:var(--muted);">Pre-configured <code>monitoring/prometheus.yml</code> and <code>monitoring/alerts.yml</code> scraping <code>/actuator/prometheus</code> across all backend services.</p>
+      </div>
+      <div class="card">
+        <h3>Compatibility Matrix</h3>
+        <p style="color:var(--muted);">Pinned compatible service versions and database constraints live in <code>compatibility.yaml</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Runtime Contract</h3>
+        <p style="color:var(--muted);">Full secret, Liquibase migration control, and startup order documentation in <a href="https://github.com/unitmesh/unitmesh-compose/blob/main/docs/RUNTIME-CONTRACT.md">docs/RUNTIME-CONTRACT.md</a>.</p>
+      </div>
+    </div>
+  </main>
+  <footer>UnitMesh Global Virtual Banking &amp; Open Payment Infrastructure &bull; Virtual units only, non-redeemable.</footer>
+</body>
+</html>
